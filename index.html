@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מבחן IQ — חשיבה לוגית ומרחבית</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor" />
+            <circle cx="17" cy="7" r="4" stroke="currentColor" stroke-width="2.2" />
+            <polygon points="7,14 11,21 3,21" fill="currentColor" opacity="0.85" />
+            <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2.2" />
+          </svg>
+        </div>
+        <span class="brand-title">מבחן IQ</span>
+      </div>
+
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="החלף מצב תצוגה">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+        <span class="theme-label">מצב כהה</span>
+      </button>
+    </header>
+
+    <main class="main-container">
+      <!-- Start Screen -->
+      <section id="startScreen" class="card start-card fade-in" aria-labelledby="startTitle">
+        <div class="badge">מאגר 52+ שאלות • הגרלה דינמית</div>
+        <h1 id="startTitle" class="hero-title">מבחן אינטליגנציה והיגיון חזותי</h1>
+        <p class="hero-subtitle">
+          בכל ניסיון מוגרלות 20 שאלות חדשות מתוך מאגר של מעל 50 חידות צורניות ולוגיות, עם חישוב ציון IQ מנורמל (ממוצע 100, סטיית תקן 15).
+        </p>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-value">30</div>
+            <div class="info-label">שאלות באקראי</div>
+          </div>
+          <div class="info-item">
+            <div class="info-value">20:00</div>
+            <div class="info-label">זמן כולל מוקצב</div>
+          </div>
+          <div class="info-item">
+            <div class="info-value">4</div>
+            <div class="info-label">קטגוריות חשיבה</div>
+          </div>
+        </div>
+
+        <ul class="instructions-list">
+          <li>בכל שאלה מוצגת תבנית גרפית — בחרו את האפשרות המדויקת ביותר.</li>
+          <li>ציון ה-IQ מנורמל לפי גיל, דיוק התשובות ומהירות התגובה.</li>
+          <li>בסיום תוכלו לצפות בגרף ביצועים לפי קטגוריות ובהסבר מפורט לכל שאלה.</li>
+        </ul>
+
+        <!-- Pre-Test Profile & AI Age Check -->
+        <form id="profileForm" class="profile-form" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="firstName">שם פרטי *</label>
+              <input id="firstName" type="text" required placeholder="לדוגמה: דניאל" autocomplete="given-name" />
+            </div>
+            <div class="form-group">
+              <label for="lastName">שם משפחה *</label>
+              <input id="lastName" type="text" required placeholder="לדוגמה: כהן" autocomplete="family-name" />
+            </div>
+            <div class="form-group">
+              <label for="userAge">גיל *</label>
+              <input id="userAge" type="number" min="6" max="120" required placeholder="לדוגמה: 24" />
+            </div>
+          </div>
+
+          <div class="ai-scan-box">
+            <div class="ai-scan-header">
+              <strong>סריקת גיל מבוססת AI (מצלמה)</strong>
+              <span class="privacy-note">🔒 פרטיות מלאה: התמונה מעובדת בדפדפן בלבד, אינה נשלחת לשרת ואינה נשמרת.</span>
+            </div>
+            <div class="ai-scan-controls">
+              <button id="startScanBtn" class="btn btn-secondary" type="button">📷 הפעל מצלמה לסריקת גיל</button>
+              <span id="scanStatus" class="scan-status">טרם בוצעה סריקה</span>
+            </div>
+            <div id="cameraWrapper" class="camera-wrapper" hidden>
+              <div class="video-stage">
+                <video id="scanVideo" autoplay muted playsinline></video>
+                <canvas id="overlayCanvas"></canvas>
+              </div>
+              <button id="captureAgeBtn" class="btn btn-primary" type="button" disabled>אמת ושמור סריקת פנים</button>
+            </div>
+          </div>
+
+          <div id="yeshivaClassGroup" class="form-group" hidden>
+            <label for="yeshivaClass">כיתה (תחרות ישיבה) *</label>
+            <select id="yeshivaClass" style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-family:inherit;font-size:0.95rem;">
+              <option value="ט'">כיתה ט'</option>
+              <option value="י'">כיתה י'</option>
+              <option value="יא'">כיתה יא'</option>
+              <option value="יב'">כיתה יב'</option>
+            </select>
+          </div>
+
+          <p id="formError" class="form-error" hidden></p>
+
+          <button id="startBtn" class="btn btn-primary btn-lg" type="submit" disabled>
+            התחל במבחן
+            <span aria-hidden="true">←</span>
+          </button>
+        </form>
+
+        <!-- Interactive Public Class Leaderboard (shown on /yeshiva) -->
+        <div id="publicYeshivaBoard" style="margin-top:28px;border-top:1px solid var(--border);padding-top:22px;" hidden>
+          <h2 class="breakdown-title" style="text-align:center;font-size:1.25rem;">🏆 דירוג הכיתות (חי בזמן אמת)</h2>
+          <p class="hero-subtitle" style="text-align:center;font-size:0.9rem;margin-bottom:14px;">לחצו על כיתה לצפייה בממוצע ובציוני התלמידים</p>
+          <div id="publicClassCards" class="info-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px;"></div>
+          <div id="publicClassDetail" class="ai-scan-box" hidden></div>
+        </div>
+
+        <!-- Feedback Widget -->
+        <div id="feedbackWidget" class="ai-scan-box" style="margin-top:22px;">
+          <strong>💬 ביקורות ועצות לשדרוג</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="feedbackInput" type="text" maxlength="300" placeholder="כתוב הערה, תקלה או רעיון לשדרוג..." style="flex:1;min-width:180px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit;" />
+            <button id="sendFeedbackBtn" class="btn btn-secondary" type="button">שלח</button>
+          </div>
+          <div id="myFeedbackList" class="scan-status" style="display:flex;flex-direction:column;gap:4px;"></div>
+        </div>
+      </section>
+
+      <!-- Quiz Screen -->
+      <section id="quizScreen" class="card quiz-card fade-in" aria-live="polite" hidden>
+        <div id="cheatWarning" class="cheat-warning" role="alert" hidden></div>
+        <div class="quiz-header">
+          <div class="progress-meta">
+            <span id="questionCounter" class="question-counter">שאלה 1 מתוך 20</span>
+            <span id="categoryBadge" class="category-pill">מטריצות</span>
+          </div>
+          <div id="timerBox" class="timer-box" aria-label="זמן נותר">
+            <span class="timer-icon" aria-hidden="true">⏱</span>
+            <span id="timerDisplay">15:00</span>
+          </div>
+          <button id="exitQuizBtn" class="btn btn-danger-outline" type="button">יציאה</button>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
+          <div id="progressFill" class="progress-fill" style="width: 5%"></div>
+        </div>
+
+        <div id="questionBody" class="question-body">
+          <h2 id="questionPrompt" class="question-prompt"></h2>
+          <div id="questionVisual" class="question-visual"></div>
+          <div id="optionsGrid" class="options-grid" role="radiogroup" aria-label="אפשרויות תשובה"></div>
+        </div>
+
+        <div class="quiz-nav">
+          <button id="prevBtn" class="btn btn-secondary" type="button">→ הקודם</button>
+          <div class="nav-dots" id="navDots" aria-label="ניווט מהיר בין שאלות"></div>
+          <button id="nextBtn" class="btn btn-primary" type="button">הבא ←</button>
+          <button id="finishBtn" class="btn btn-accent" type="button" hidden>סיום המבחן ✓</button>
+        </div>
+      </section>
+
+      <!-- Results Screen -->
+      <section id="resultsScreen" class="card results-card fade-in" hidden>
+        <div class="results-header">
+          <div class="badge">תוצאות המבחן</div>
+          <h2 class="results-title">ציון ה-IQ המנורמל שלך</h2>
+          <div class="iq-score-ring">
+            <span id="iqScoreValue" class="iq-score-value">100</span>
+            <span class="iq-score-label">IQ משוער (σ=15)</span>
+          </div>
+          <p id="iqLevelText" class="iq-level-text"></p>
+          <div class="results-summary-stats">
+            <span id="correctCountText"></span>
+            <span>•</span>
+            <span id="timeTakenText"></span>
+            <span>•</span>
+            <span id="percentileText"></span>
+          </div>
+        </div>
+
+        <div class="categories-breakdown">
+          <h3 class="breakdown-title">גרף ביצועים לפי קטגוריות</h3>
+          <div id="categoryChart" class="category-chart"></div>
+          <div id="categoryResults" class="category-results-list"></div>
+        </div>
+
+        <div class="explanations-section">
+          <button id="toggleExplanationsBtn" class="btn btn-secondary btn-lg" type="button" aria-expanded="false">
+            הצג הסברים לתשובות הנכונות ▾
+          </button>
+          <div id="explanationsList" class="explanations-list" hidden></div>
+        </div>
+
+        <p class="disclaimer">
+          הערה: הציון מנורמל סטטיסטית (ממוצע 100, סטיית תקן 15) לצורכי תרגול והערכה עצמית בלבד.
+        </p>
+
+        <div class="results-actions" style="display:flex; flex-direction:column; gap:10px;">
+          <button id="downloadCertBtn" class="btn btn-accent btn-lg" type="button">
+            הורד תעודת סיום (PNG) 🎓
+          </button>
+          <button id="restartBtn" class="btn btn-primary btn-lg" type="button">
+            מבחן חדש (שאלות חדשות) ↻
+          </button>
+        </div>
+      </section>
+    </main>
+    <footer class="copyright-banner">
+      © נוצר על ידי חיים מרדכי פישרמן. כל הזכויות שמורות.
+    </footer>
+  </div>
+
+  <!-- Roblox-style Liveness Modal -->
+  <div id="livenessModal" class="liveness-overlay" role="dialog" aria-modal="true" hidden>
+    <div class="liveness-stage">
+      <div class="liveness-oval">
+        <video id="livenessVideo" autoplay muted playsinline></video>
+        <div id="livenessCheck" class="liveness-check" hidden>✓</div>
+      </div>
+      <svg class="liveness-ring-svg" viewBox="0 0 280 340">
+        <ellipse cx="140" cy="170" rx="132" ry="162" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="6" />
+        <ellipse id="livenessRing" class="liveness-ring-progress" cx="140" cy="170" rx="132" ry="162" fill="none" stroke="#ff4757" stroke-width="7" stroke-linecap="round" stroke-dasharray="926" stroke-dashoffset="926" transform="rotate(-90 140 170)" />
+      </svg>
+    </div>
+    <p id="livenessPrompt" class="liveness-prompt">טוען מודלי AI...</p>
+    <p id="livenessSub" class="liveness-sub">התמונה מעובדת מקומית בדפדפן בלבד ואינה נשמרת בשרת</p>
+    <button id="closeLivenessBtn" class="btn btn-secondary liveness-close" type="button">ביטול</button>
+  </div>
+
+  <!-- Two-Stage Tab Switch Warning Modal -->
+  <div id="tabWarningModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card fade-in">
+      <h3 class="modal-title">⚠ עברת לחלון אחר!</h3>
+      <p class="modal-text">
+        עברת לחלון אחר! האם ברצונך להמשיך במבחן או לסיים עכשיו? (חריגה שנייה תגרום להגשה אוטומטית)
+      </p>
+      <div class="modal-actions">
+        <button id="resumeAfterTabBtn" class="btn btn-primary" type="button">המשך במבחן</button>
+        <button id="submitAfterTabBtn" class="btn btn-danger" type="button">צא וסיים עכשיו</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exit Confirmation Modal -->
+  <div id="exitModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exitModalTitle" hidden>
+    <div class="modal-card fade-in">
+      <h3 id="exitModalTitle" class="modal-title">לצאת מהמבחן?</h3>
+      <p class="modal-text">
+        יציאה מהמבחן תאפס את כל ההתקדמות והתשובות שנשמרו. בפעם הבאה המבחן יתחיל מחדש עם שאלות חדשות.
+      </p>
+      <div class="modal-actions">
+        <button id="confirmExitBtn" class="btn btn-danger" type="button">כן, צא ואפס</button>
+        <button id="cancelExitBtn" class="btn btn-secondary" type="button">לא, המשך במבחן</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="questions.js"></script>
+  <script src="procedural-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

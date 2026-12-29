@@ -1,0 +1,6 @@
+node_modules/
+.env
+rate-limits.json
+name-limits.json
+feedback.json
+yeshiva-leaderboard.json
