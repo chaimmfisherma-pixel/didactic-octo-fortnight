@@ -273,6 +273,13 @@
     }
     .modal-card img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; margin: 12px 0; background: #070d1a; }
 
+    @media print {
+      .sidebar, .topbar, .toolbar, .btn, .modal-backdrop, .entry-screen { display: none !important; }
+      .main-area { margin-right: 0 !important; padding: 0 !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .panel, .kpi-card { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; }
+    }
+
     @media (max-width: 820px) {
       .entry-grid { grid-template-columns: 1fr; }
       .sidebar { position: static; width: 100%; border-left: none; border-bottom: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; }
@@ -344,6 +351,12 @@
             <a href="/yeshiva" class="btn btn-primary">🎓 פתח מבחן ישיבה</a>
             <button id="copyLinksBtn" type="button" class="btn">📋 העתק קישור לישיבה</button>
             <button id="exportCsvBtn" type="button" class="btn btn-accent">⬇ ייצוא CSV</button>
+            <button id="backupJsonBtn" type="button" class="btn">💾 גיבוי מלא (JSON)</button>
+            <button id="printReportBtn" type="button" class="btn">🖨 הדפס דוח / PDF</button>
+          </div>
+          <div class="toolbar" style="margin-top:14px;margin-bottom:0;">
+            <input id="broadcastInput" class="input" type="text" placeholder="שלח הודעה חיה לכל הנבחנים (לדוגמה: נותרו 5 דקות)..." />
+            <button id="sendBroadcastBtn" type="button" class="btn btn-primary">📢 שלח הודעה חיה</button>
           </div>
         </div>
         <div class="panel">
@@ -376,6 +389,7 @@
                   <th>גיל / כיתה</th>
                   <th>התקדמות</th>
                   <th>ציון IQ</th>
+                  <th>אמינות</th>
                   <th>חריגות</th>
                   <th>סטטוס</th>
                   <th>פעולות</th>
@@ -468,6 +482,21 @@
     </main>
   </div>
 
+  <!-- Command Palette (Ctrl+K) -->
+  <div id="cmdPalette" class="modal-backdrop" hidden>
+    <div class="modal-card" style="text-align:right;max-width:460px;">
+      <input id="cmdInput" class="input" type="text" placeholder="קפוץ לטאב, הרץ בדיקה או חפש..." style="width:100%;margin-bottom:10px;" />
+      <div class="btn-row" style="flex-direction:column;">
+        <button type="button" class="btn" onclick="jumpTab('overview')">📊 סקירה כללית</button>
+        <button type="button" class="btn" onclick="jumpTab('users')">👥 נבחנים ותוצאות</button>
+        <button type="button" class="btn" onclick="jumpTab('gallery')">📸 גלריית תמונות</button>
+        <button type="button" class="btn" onclick="jumpTab('security')">🚨 יומן אבטחה</button>
+        <button type="button" class="btn" onclick="jumpTab('diagnostics')">🧪 בדיקות מערכת ואבחון</button>
+        <button type="button" class="btn" onclick="jumpTab('settings')">⚙️ הגדרות ושליטה</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Photo Lightbox -->
   <div id="photoModal" class="modal-backdrop" hidden>
     <div class="modal-card">
@@ -486,6 +515,11 @@
     function backToSelector() {
       document.getElementById("dashShell").hidden = true;
       document.getElementById("entryScreen").hidden = false;
+    }
+    function jumpTab(tab) {
+      document.getElementById("cmdPalette").hidden = true;
+      const b = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+      if (b) b.click();
     }
 
     (function () {
@@ -518,6 +552,28 @@
 
       document.getElementById("exportCsvBtn").addEventListener("click", () => {
         location.href = "/api/admin/export-csv";
+      });
+      document.getElementById("backupJsonBtn").addEventListener("click", () => {
+        location.href = "/api/admin/backup";
+      });
+      document.getElementById("printReportBtn").addEventListener("click", () => window.print());
+      document.getElementById("sendBroadcastBtn").addEventListener("click", () => {
+        const inp = document.getElementById("broadcastInput");
+        const msg = inp.value.trim();
+        if (msg && sock) {
+          sock.emit("admin:broadcast", msg);
+          inp.value = "";
+          alert("ההודעה נשלחה לכל הנבחנים הפעילים!");
+        }
+      });
+      const cmdP = document.getElementById("cmdPalette");
+      cmdP.addEventListener("click", (e) => { if (e.target === cmdP) cmdP.hidden = true; });
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          cmdP.hidden = !cmdP.hidden;
+          if (!cmdP.hidden) document.getElementById("cmdInput").focus();
+        }
       });
 
       const runDiagBtn = document.getElementById("runDiagBtn");
@@ -627,13 +683,19 @@
           tb.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">אין נבחנים תואמים כרגע.</td></tr>`;
         } else {
           users.forEach((u) => {
+            const integ = Number.isFinite(u.integrityScore) ? u.integrityScore : 100;
+            const integColor = integ >= 90 ? "var(--accent)" : integ >= 60 ? "var(--warn)" : "var(--danger)";
             const tr = document.createElement("tr");
-            tr.innerHTML = `<td><strong>${u.firstName} ${u.lastName}</strong></td><td>${u.age}${u.yeshivaClass ? " / " + u.yeshivaClass : ""}</td><td>${u.progress || "—"}</td><td>${u.iq ?? u.liveScore ?? "—"}</td><td>${u.violationsCount || 0}</td><td>${u.status || "פעיל"}</td><td><button class="btn btn-danger" style="padding:5px 10px;font-size:0.78rem;" data-kick="${u.id}">נתק</button></td>`;
+            tr.innerHTML = `<td><strong>${u.firstName} ${u.lastName}</strong></td><td>${u.age}${u.yeshivaClass ? " / " + u.yeshivaClass : ""}</td><td>${u.progress || "—"}</td><td>${u.iq ?? u.liveScore ?? "—"}</td><td style="font-weight:800;color:${integColor};">${integ}%</td><td>${u.violationsCount || 0}</td><td>${u.status || "פעיל"}</td><td style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn" style="padding:4px 8px;font-size:0.75rem;" data-time="${u.id}">+5דק׳</button><button class="btn" style="padding:4px 8px;font-size:0.75rem;" data-warn="${u.id}">התראה</button><button class="btn btn-danger" style="padding:4px 8px;font-size:0.75rem;" data-lock="${u.id}">נעל</button><button class="btn" style="padding:4px 8px;font-size:0.75rem;" data-reset="${u.id}">אפס</button></td>`;
             tb.appendChild(tr);
           });
-          tb.querySelectorAll("[data-kick]").forEach((b) => {
-            b.addEventListener("click", () => sock && sock.emit("admin:kick", b.dataset.kick));
-          });
+          tb.querySelectorAll("[data-time]").forEach((b) => b.addEventListener("click", () => sock && sock.emit("admin:addTime", b.dataset.time)));
+          tb.querySelectorAll("[data-warn]").forEach((b) => b.addEventListener("click", () => {
+            const m = prompt("הודעת אזהרה אישית:", "נא לשמור על כללי המבחן.");
+            if (m && sock) sock.emit("admin:warn", { targetId: b.dataset.warn, message: m });
+          }));
+          tb.querySelectorAll("[data-lock]").forEach((b) => b.addEventListener("click", () => sock && sock.emit("admin:forceLock", b.dataset.lock)));
+          tb.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => sock && sock.emit("admin:resetAttempt", b.dataset.reset)));
         }
 
         const gg = document.getElementById("galleryGrid");

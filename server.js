@@ -451,6 +451,20 @@ app.get("/api/admin/data", requireLocalhost, (req, res) => {
   res.json(buildAdminSnapshot());
 });
 
+app.get("/api/admin/backup", requireLocalhost, (req, res) => {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Disposition", "attachment; filename=iq_full_backup.json");
+  res.json({
+    exportedAt: new Date().toISOString(),
+    users: Array.from(liveUsers.values()),
+    finishedResults,
+    yeshivaRecords,
+    feedbacks,
+    securityLog,
+    sessionHistory
+  });
+});
+
 app.get("/api/yeshiva/leaderboard", (req, res) => {
   res.json(buildPublicClassLeaderboard());
 });
@@ -666,8 +680,19 @@ adminNs.use((socket, next) => {
   next();
 });
 
+function computeIntegrityScore(u) {
+  let score = 100;
+  score -= (u.violationsCount || 0) * 18;
+  if (u.duplicateAlert) score -= 25;
+  if (u.ageGapAlert) score -= 5;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
 function buildAdminSnapshot() {
-  const users = Array.from(liveUsers.values());
+  const users = Array.from(liveUsers.values()).map((u) => ({
+    ...u,
+    integrityScore: computeIntegrityScore(u)
+  }));
   const finishedWithIq = finishedResults.filter((r) => Number.isFinite(r.iq));
   const avgIq = finishedWithIq.length
     ? Math.round(finishedWithIq.reduce((acc, r) => acc + r.iq, 0) / finishedWithIq.length)
@@ -798,6 +823,29 @@ adminNs.on("connection", (socket) => {
     if (liveUsers.delete(targetSocketId)) {
       broadcastSnapshot();
     }
+  });
+
+  socket.on("admin:broadcast", (msg) => {
+    const clean = sanitizeText(String(msg || ""), 200);
+    if (clean) io.emit("system:broadcast", clean);
+  });
+
+  socket.on("admin:forceLock", (targetSocketId) => {
+    const targetSocket = io.sockets.sockets.get(targetSocketId);
+    if (targetSocket) targetSocket.emit("kicked", "המבחן ננעל על ידי מנהל המערכת.");
+    const u = liveUsers.get(targetSocketId);
+    if (u) {
+      u.stateCode = "finished";
+      u.status = "ננעל ע\"י מנהל";
+    }
+    broadcastSnapshot();
+  });
+
+  socket.on("admin:resetAttempt", (targetSocketId) => {
+    const targetSocket = io.sockets.sockets.get(targetSocketId);
+    if (targetSocket) targetSocket.emit("kicked", "הניסיון אופס על ידי מנהל — ניתן להתחיל מחדש.");
+    liveUsers.delete(targetSocketId);
+    broadcastSnapshot();
   });
 
   socket.on("admin:resetCooldown", (deviceKey) => {
