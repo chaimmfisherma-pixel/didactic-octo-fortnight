@@ -4,9 +4,29 @@
     {
       "src": "server.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "*.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "*.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "models/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
+    {
+      "src": "/(styles\\.css|app\\.js|questions\\.js|procedural-engine\\.js)",
+      "dest": "/$1"
+    },
+    {
+      "src": "/models/(.*)",
+      "dest": "/models/$1"
+    },
     {
       "src": "/(.*)",
       "dest": "server.js"
