@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>פאנל ניהול — מבחן IQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .kpi-lbl {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .user-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .user-card.state-active { border-inline-start: 4px solid var(--accent); }
+    .user-card.state-warning { border-inline-start: 4px solid #f59e0b; }
+    .user-card.state-finished { border-inline-start: 4px solid var(--primary); }
+    .user-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .user-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--primary);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pill-active { background: var(--success-soft); color: var(--accent); }
+    .pill-warning { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+    .pill-finished { background: var(--primary-soft); color: var(--primary); }
+    .age-alert {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .events-log {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      max-height: 92px;
+      overflow-y: auto;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .user-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .user-actions .btn {
+      padding: 7px 6px;
+      font-size: 0.78rem;
+    }
+    .user-meta {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" style="max-width: 1040px;">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-title">🛡️ פאנל ניהול (Localhost בלבד)</span>
+      </div>
+      <a href="/" class="btn btn-secondary">חזרה למבחן</a>
+    </header>
+
+    <main>
+      <section id="adminEntrySelector" class="card fade-in" style="text-align:center;margin-bottom:18px;">
+        <h1 class="hero-title">לאן תרצה להיכנס?</h1>
+        <p class="hero-subtitle">בחר מסלול כניסה במצב מנהל (ללא הגבלות):</p>
+        <div class="kpi-grid" style="margin-top:16px;">
+          <a href="http://localhost:8080" class="btn btn-primary btn-lg" style="padding:20px;font-size:1.1rem;text-decoration:none;">📝 למבחן הרגיל</a>
+          <a href="http://localhost:8080/yeshiva" class="btn btn-primary btn-lg" style="padding:20px;font-size:1.1rem;text-decoration:none;">🎓 למבחן ישיבה</a>
+          <button id="openDashboardBtn" class="btn btn-accent btn-lg" type="button" style="padding:20px;font-size:1.1rem;">🛡️ לפאנל הניהול</button>
+        </div>
+      </section>
+
+      <section id="dashboardCard" class="card fade-in" hidden>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div id="kpiLive" class="kpi-val">0</div>
+            <div class="kpi-lbl">מחוברים כעת</div>
+          </div>
+          <div class="kpi-card">
+            <div id="kpiAvgIq" class="kpi-val">—</div>
+            <div class="kpi-lbl">ממוצע IQ (מסיימים)</div>
+          </div>
+          <div class="kpi-card">
+            <div id="kpiKicked" class="kpi-val">0</div>
+            <div class="kpi-lbl">נותקו / נחסמו</div>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <a href="http://localhost:8080" class="btn btn-primary" target="_blank" rel="noopener">🚀 פתח מבחן רגיל (מצב מנהל)</a>
+          <a href="http://localhost:8080/yeshiva" class="btn btn-primary" target="_blank" rel="noopener">🎓 פתח מבחן ישיבה (מצב מנהל)</a>
+          <button id="togglePauseBtn" class="btn btn-secondary" type="button">⏸ השהה את כל המבחנים</button>
+          <button id="toggleLockRegBtn" class="btn btn-secondary" type="button">🔒 נעל הרשמה חדשה</button>
+          <button id="toggleGenderBtn" class="btn btn-secondary" type="button">👤 בדיקת מגדר ישיבה: פעיל</button>
+          <button id="archiveRoundBtn" class="btn btn-secondary" type="button">🗂 סיים ושמור סבב</button>
+          <button id="muteBtn" class="btn btn-secondary" type="button">🔔 צליל פעיל</button>
+          <button id="exportCsvBtn" class="btn btn-accent" type="button">⬇ ייצוא תוצאות ל-CSV</button>
+        </div>
+        <div id="pinBanner" class="badge" style="display:none; font-size:1rem; margin-bottom:14px;"></div>
+
+        <div class="controls-bar" style="align-items:center;">
+          <input id="searchInput" type="search" placeholder="חפש נבחן לפי שם..." style="flex:1; min-width:180px; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-alt); color:var(--text); font-family:inherit;" />
+          <div id="filterBtns" style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" data-filter="all">הכל</button>
+            <button type="button" class="btn btn-secondary" data-filter="active">פעיל</button>
+            <button type="button" class="btn btn-secondary" data-filter="warning">אזהרה</button>
+            <button type="button" class="btn btn-secondary" data-filter="finished">הושלם</button>
+            <button type="button" class="btn btn-secondary" data-filter="waiting">ממתין</button>
+          </div>
+        </div>
+
+        <div id="yeshivaLeaderboard" style="margin-bottom:18px;">
+          <h3 class="breakdown-title">🏆 דירוג כיתות ישיבה (ט׳–יב׳)</h3>
+          <div id="yeshivaGrid" class="kpi-grid" style="grid-template-columns: repeat(4, 1fr);"></div>
+        </div>
+
+        <div id="usersGrid" class="admin-grid"></div>
+        <p id="emptyMsg" class="user-meta" style="text-align:center; margin-top:20px;">אין נבחנים מחוברים כרגע.</p>
+
+        <div id="feedbackAdminSection" style="margin-top:24px;">
+          <h3 class="breakdown-title">💬 ביקורות ועצות מנבחנים</h3>
+          <div id="feedbackAdminList" class="events-log" style="max-height:260px;"></div>
+        </div>
+
+        <div id="historySection" style="margin-top:24px;" hidden>
+          <h3 class="breakdown-title">היסטוריית סבבים (זיכרון זמני)</h3>
+          <div id="historyList" class="events-log" style="max-height:140px;"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="copyright-banner">
+      © נוצר על ידי חיים מרדכי פישרמן. כל הזכויות שמורות.
+    </footer>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="photoModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card fade-in" style="max-width:460px;text-align:center;">
+      <h3 id="photoModalTitle" class="modal-title">תמונת אימות</h3>
+      <img id="photoModalImg" src="" alt="תמונת אימות מוגדלת" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-bottom:14px;background:#0b1120;" />
+      <button id="closePhotoBtn" class="btn btn-secondary" type="button">סגור</button>
+    </div>
+  </div>
+
+  <!-- Review Modal -->
+  <div id="reviewModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card fade-in" style="max-width:600px; text-align:right;">
+      <h3 id="reviewTitle" class="modal-title">סקירת תשובות</h3>
+      <div id="reviewBody" class="events-log" style="max-height:320px; margin-bottom:16px;"></div>
+      <button id="closeReviewBtn" class="btn btn-secondary" type="button">סגור</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    (function () {
+      const loginCard = document.getElementById("loginCard");
+      const dashboardCard = document.getElementById("dashboardCard");
+      const adminLoginForm = document.getElementById("adminLoginForm");
+      const adminPwd = document.getElementById("adminPwd");
+      const loginError = document.getElementById("loginError");
+
+      const kpiLive = document.getElementById("kpiLive");
+      const kpiAvgIq = document.getElementById("kpiAvgIq");
+      const kpiKicked = document.getElementById("kpiKicked");
+      const togglePauseBtn = document.getElementById("togglePauseBtn");
+      const toggleLockRegBtn = document.getElementById("toggleLockRegBtn");
+      const toggleGenderBtn = document.getElementById("toggleGenderBtn");
+      const yeshivaGrid = document.getElementById("yeshivaGrid");
+      const rotatePinBtn = document.getElementById("rotatePinBtn");
+      const clearPinBtn = document.getElementById("clearPinBtn");
+      const archiveRoundBtn = document.getElementById("archiveRoundBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const searchInput = document.getElementById("searchInput");
+      const filterBtns = document.getElementById("filterBtns");
+      const pinBanner = document.getElementById("pinBanner");
+      const historySection = document.getElementById("historySection");
+      const historyList = document.getElementById("historyList");
+      const reviewModal = document.getElementById("reviewModal");
+      const reviewTitle = document.getElementById("reviewTitle");
+      const reviewBody = document.getElementById("reviewBody");
+      const closeReviewBtn = document.getElementById("closeReviewBtn");
+      const openDashboardBtn = document.getElementById("openDashboardBtn");
+      const adminEntrySelector = document.getElementById("adminEntrySelector");
+      const dashboardCard = document.getElementById("dashboardCard");
+      if (openDashboardBtn && adminEntrySelector && dashboardCard) {
+        openDashboardBtn.addEventListener("click", () => {
+          adminEntrySelector.hidden = true;
+          dashboardCard.hidden = false;
+        });
+      }
+      const exportCsvBtn = document.getElementById("exportCsvBtn");
+      const usersGrid = document.getElementById("usersGrid");
+      const emptyMsg = document.getElementById("emptyMsg");
+
+      let lastSnapshot = null;
+      let currentFilter = "all";
+      let isMuted = false;
+
+      function playChime() {
+        if (isMuted) return;
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 660;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.26);
+        } catch (_) {
+          // Ignore audio errors
+        }
+      }
+
+      const adminSocket = io("/admin");
+      adminSocket.on("admin:snapshot", (snap) => {
+        lastSnapshot = snap;
+        renderSnapshot(snap);
+      });
+      adminSocket.on("admin:alert", () => playChime());
+
+      function renderSnapshot(snap) {
+        const { users, kpis, controls, history } = snap;
+        kpiLive.textContent = String(kpis.liveCount);
+        kpiAvgIq.textContent = kpis.avgIq !== null ? String(kpis.avgIq) : "—";
+        kpiKicked.textContent = String(kpis.kickedBannedCount);
+
+        togglePauseBtn.textContent = controls.globalPaused
+          ? "▶ המשך את כל המבחנים"
+          : "⏸ השהה את כל המבחנים";
+        toggleLockRegBtn.textContent = controls.registrationLocked
+          ? "🔓 פתח הרשמה חדשה"
+          : "🔒 נעל הרשמה חדשה";
+        toggleGenderBtn.textContent = controls.yeshivaGenderCheck
+          ? "👤 בדיקת מגדר ישיבה: פעיל"
+          : "👤 בדיקת מגדר ישיבה: כבוי";
+
+        if (Array.isArray(snap.classLeaderboard) && yeshivaGrid) {
+          yeshivaGrid.innerHTML = "";
+          snap.classLeaderboard.forEach((row) => {
+            const c = document.createElement("div");
+            c.className = "kpi-card";
+            c.innerHTML = `<div class="kpi-val" style="font-size:1.3rem;">כיתה ${row.grade}</div><div class="kpi-lbl">נבחנים: ${row.count} | ממוצע: ${row.avgIq ?? "—"} | שיא: ${row.topIq ?? "—"}</div>`;
+            yeshivaGrid.appendChild(c);
+          });
+        }
+
+        if (controls.currentPin) {
+          pinBanner.style.display = "inline-block";
+          pinBanner.textContent = `קוד כניסה פעיל (PIN): ${controls.currentPin}`;
+          clearPinBtn.hidden = false;
+        } else {
+          pinBanner.style.display = "none";
+          clearPinBtn.hidden = true;
+        }
+
+        const fbListEl = document.getElementById("feedbackAdminList");
+        if (fbListEl && Array.isArray(snap.feedbacks)) {
+          fbListEl.innerHTML = "";
+          if (snap.feedbacks.length === 0) {
+            fbListEl.textContent = "אין ביקורות עדיין.";
+          } else {
+            snap.feedbacks.forEach((f) => {
+              const row = document.createElement("div");
+              row.style.cssText = "padding:8px 0;border-bottom:1px solid var(--border);";
+              row.innerHTML = `<strong>${f.name}</strong> (${f.createdAt}) — ${f.status}<br>${f.text}${f.reply ? `<br><span style="color:var(--accent);">תגובה: ${f.reply}</span>` : ""}`;
+              const rBtn = document.createElement("button");
+              rBtn.type = "button";
+              rBtn.className = "btn btn-secondary";
+              rBtn.style.cssText = "margin-top:6px;padding:4px 10px;font-size:0.78rem;";
+              rBtn.textContent = "הגב / סמן כטופל";
+              rBtn.addEventListener("click", () => {
+                const reply = prompt("תגובת מנהל:", f.reply || "תודה! הנושא טופל.");
+                if (reply !== null) {
+                  adminSocket.emit("admin:replyFeedback", { id: f.id, reply, status: "המנהל טיפל בהצעה" });
+                }
+              });
+              row.appendChild(document.createElement("br"));
+              row.appendChild(rBtn);
+              fbListEl.appendChild(row);
+            });
+          }
+        }
+
+        if (Array.isArray(history) && history.length > 0) {
+          historySection.hidden = false;
+          historyList.innerHTML = "";
+          history.forEach((h) => {
+            const d = document.createElement("div");
+            d.textContent = `סבב #${h.round} (${h.closedAt}) — משתתפים: ${h.participants} | ממוצע IQ: ${h.avgIq ?? "—"}`;
+            historyList.appendChild(d);
+          });
+        } else {
+          historySection.hidden = true;
+        }
+
+        const query = (searchInput.value || "").trim().toLowerCase();
+        const filtered = users.filter((u) => {
+          const matchStatus = currentFilter === "all" || (u.stateCode || "active") === currentFilter;
+          const matchName = !query || `${u.firstName} ${u.lastName}`.toLowerCase().includes(query);
+          return matchStatus && matchName;
+        });
+
+        usersGrid.innerHTML = "";
+        emptyMsg.hidden = filtered.length > 0;
+
+        filtered.forEach((u) => {
+          const card = document.createElement("div");
+          card.className = `user-card state-${u.stateCode || "active"}`;
+
+          const top = document.createElement("div");
+          top.className = "user-top";
+
+          if (u.photo) {
+            const img = document.createElement("img");
+            img.className = "user-thumb";
+            img.src = u.photo;
+            img.alt = `${u.firstName} ${u.lastName}`;
+            img.style.cursor = "pointer";
+            img.title = "לחץ להגדלה";
+            img.addEventListener("click", () => {
+              const pm = document.getElementById("photoModal");
+              const pi = document.getElementById("photoModalImg");
+              const pt = document.getElementById("photoModalTitle");
+              if (pm && pi && pt) {
+                pt.textContent = `${u.firstName} ${u.lastName}`;
+                pi.src = u.photo;
+                pm.hidden = false;
+              }
+            });
+            img.onerror = () => {
+              const fallback = document.createElement("div");
+              fallback.className = "user-thumb";
+              fallback.textContent = (u.firstName[0] || "?") + (u.lastName[0] || "");
+              img.replaceWith(fallback);
+            };
+            top.appendChild(img);
+          } else {
+            const avatar = document.createElement("div");
+            avatar.className = "user-thumb";
+            avatar.textContent = (u.firstName[0] || "?") + (u.lastName[0] || "");
+            top.appendChild(avatar);
+          }
+
+          const info = document.createElement("div");
+          info.style.flex = "1";
+          const nameEl = document.createElement("strong");
+          nameEl.textContent = `${u.firstName} ${u.lastName} `;
+          const pill = document.createElement("span");
+          pill.className = `status-pill pill-${u.stateCode || "active"}`;
+          pill.textContent = u.status;
+          nameEl.appendChild(pill);
+
+          const ageEl = document.createElement("div");
+          ageEl.className = "user-meta";
+          const clsLabel = u.yeshivaClass ? ` | כיתה ${u.yeshivaClass}` : "";
+          ageEl.textContent = u.aiEstimatedAge !== null
+            ? `גיל: ${u.age} | AI: ~${u.aiEstimatedAge}${clsLabel}`
+            : `גיל: ${u.age}${clsLabel}`;
+          info.appendChild(nameEl);
+          info.appendChild(ageEl);
+          top.appendChild(info);
+          card.appendChild(top);
+
+          if (u.ageGapAlert) {
+            const alertEl = document.createElement("div");
+            alertEl.className = "age-alert";
+            alertEl.textContent = `ℹ פער גיל משוער (${u.age} מול AI ~${u.aiEstimatedAge}) — ייתכן בעקבות תאורה/פאות/שיער פנים`;
+            card.appendChild(alertEl);
+          }
+
+          if (u.duplicateAlert) {
+            const dupEl = document.createElement("div");
+            dupEl.className = "age-alert";
+            dupEl.textContent = "⚠ זוהה רישום כפול מאותו דפדפן בשם אחר";
+            card.appendChild(dupEl);
+          }
+
+          if (u.stateCode === "finished" && Array.isArray(u.review) && u.review.length > 0) {
+            const revBtn = document.createElement("button");
+            revBtn.type = "button";
+            revBtn.className = "btn btn-primary";
+            revBtn.style.fontSize = "0.82rem";
+            revBtn.textContent = "צפה בסקירת תשובות מפורטת";
+            revBtn.addEventListener("click", () => {
+              reviewTitle.textContent = `סקירת תשובות — ${u.firstName} ${u.lastName} (${u.iq ?? "—"} IQ)`;
+              reviewBody.innerHTML = "";
+              u.review.forEach((r) => {
+                const row = document.createElement("div");
+                row.style.marginBottom = "6px";
+                row.textContent = `שאלה ${r.num} (${r.category}): ${r.correct ? "✓ נכון" : "✕ שגוי"} | בחירה: ${r.chosen} | נכונה: ${r.expected} | זמן: ${r.seconds} שנ'`;
+                reviewBody.appendChild(row);
+              });
+              reviewModal.hidden = false;
+            });
+            card.appendChild(revBtn);
+          }
+
+          const meta = document.createElement("div");
+          meta.className = "user-meta";
+          const remM = String(Math.floor((u.remainingSeconds || 0) / 60)).padStart(2, "0");
+          const remS = String((u.remainingSeconds || 0) % 60).padStart(2, "0");
+          const elapsedMin = u.connectedTs ? Math.floor((Date.now() - u.connectedTs) / 60000) : 0;
+          meta.textContent = `${u.progress} • נותרו: ${remM}:${remS} • מחובר: ${elapsedMin} דק׳ • נענו: ${u.answeredCount ?? 0} • דולגו: ${u.skippedCount ?? 0} • ניקוד חי: ${u.liveScore ?? 0} • חריגות: ${u.violationsCount}`;
+          card.appendChild(meta);
+
+          if (Array.isArray(u.events) && u.events.length > 0) {
+            const logBox = document.createElement("div");
+            logBox.className = "events-log";
+            u.events.forEach((ev) => {
+              const line = document.createElement("div");
+              line.textContent = ev;
+              logBox.appendChild(line);
+            });
+            card.appendChild(logBox);
+          }
+
+          const actions = document.createElement("div");
+          actions.className = "user-actions";
+
+          if (u.stateCode === "waiting") {
+            const approveBtn = document.createElement("button");
+            approveBtn.type = "button";
+            approveBtn.className = "btn btn-accent";
+            approveBtn.textContent = "אשר המשך";
+            approveBtn.addEventListener("click", () => adminSocket.emit("admin:approveResume", u.id));
+
+            const rmBtn = document.createElement("button");
+            rmBtn.type = "button";
+            rmBtn.className = "btn btn-danger-outline";
+            rmBtn.textContent = "הסר";
+            rmBtn.addEventListener("click", () => adminSocket.emit("admin:removeWaiting", u.id));
+
+            actions.appendChild(approveBtn);
+            actions.appendChild(rmBtn);
+          } else {
+            const addTimeBtn = document.createElement("button");
+            addTimeBtn.type = "button";
+            addTimeBtn.className = "btn btn-accent";
+            addTimeBtn.textContent = "+5 דק׳";
+            addTimeBtn.addEventListener("click", () => adminSocket.emit("admin:addTime", u.id));
+
+            const warnBtn = document.createElement("button");
+            warnBtn.type = "button";
+            warnBtn.className = "btn btn-secondary";
+            warnBtn.textContent = "שלח אזהרה";
+            warnBtn.addEventListener("click", () => {
+              const msg = prompt("הודעת אזהרה פרטית לנבחן:", "נא לשמור על כללי המבחן ולא לעבור חלונות.");
+              if (msg && adminSocket) {
+                adminSocket.emit("admin:warn", { targetId: u.id, message: msg });
+              }
+            });
+
+            const kickBtn = document.createElement("button");
+            kickBtn.type = "button";
+            kickBtn.className = "btn btn-danger-outline";
+            kickBtn.textContent = "נתק";
+            kickBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:kick", u.id));
+
+            const banBtn = document.createElement("button");
+            banBtn.type = "button";
+            banBtn.className = "btn btn-danger";
+            banBtn.textContent = "חסום";
+            banBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:ban", u.id));
+
+            actions.style.gridTemplateColumns = "repeat(4, 1fr)";
+            actions.appendChild(addTimeBtn);
+            actions.appendChild(warnBtn);
+            actions.appendChild(kickBtn);
+            actions.appendChild(banBtn);
+          }
+          card.appendChild(actions);
+
+          usersGrid.appendChild(card);
+        });
+      }
+
+      togglePauseBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:togglePause"));
+      toggleLockRegBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:toggleLockReg"));
+      toggleGenderBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:toggleGenderCheck"));
+      rotatePinBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:rotatePin"));
+      clearPinBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:clearPin"));
+      archiveRoundBtn.addEventListener("click", () => adminSocket && adminSocket.emit("admin:archiveRound"));
+      closeReviewBtn.addEventListener("click", () => { reviewModal.hidden = true; });
+      const closePhotoBtn = document.getElementById("closePhotoBtn");
+      const photoModal = document.getElementById("photoModal");
+      if (closePhotoBtn && photoModal) {
+        closePhotoBtn.addEventListener("click", () => { photoModal.hidden = true; });
+        photoModal.addEventListener("click", (e) => { if (e.target === photoModal) photoModal.hidden = true; });
+      }
+      muteBtn.addEventListener("click", () => {
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? "🔇 צליל מושתק" : "🔔 צליל פעיל";
+      });
+      searchInput.addEventListener("input", () => lastSnapshot && renderSnapshot(lastSnapshot));
+      filterBtns.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter;
+          filterBtns.querySelectorAll("button").forEach((b) => {
+            b.className = b === btn ? "btn btn-primary" : "btn btn-secondary";
+          });
+          if (lastSnapshot) renderSnapshot(lastSnapshot);
+        });
+      });
+
+      exportCsvBtn.addEventListener("click", async () => {
+        try {
+          const res = await fetch("/api/admin/export-csv");
+          if (!res.ok) return alert("שגיאה בייצוא ה-CSV.");
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "iq_results.csv";
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch (_) {
+          alert("שגיאת רשת בייצוא.");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
