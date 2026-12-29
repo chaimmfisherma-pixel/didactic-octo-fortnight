@@ -371,6 +371,47 @@ app.get("/api/v1/export-all", (req, res) => {
   });
 });
 
+// Additional Honeypot decoy endpoints (CRITICAL alert in /admin, fake data only)
+app.all(["/api/admin-dump", "/api/answers", "/api/bypass"], (req, res) => {
+  logHoneypotHit(req, req.path);
+  res.status(200).json({ status: "ok", decoy: true, data: [] });
+});
+
+// Scheduled 30-minute Security & AI Heuristic Audit endpoint
+const auditReports = [];
+app.get("/api/cron/security-audit", (req, res) => {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers["authorization"] || "";
+  if (cronSecret && authHeader !== `Bearer ${cronSecret}` && !isAllowedAdminIp(req.ip || "")) {
+    return res.status(401).json({ ok: false, error: "Unauthorized" });
+  }
+  const t0 = Date.now();
+  const anomalies = [];
+  for (const u of liveUsers.values()) {
+    if ((u.violationsCount || 0) >= 2) {
+      anomalies.push({ user: `${u.firstName} ${u.lastName}`, reason: `ריבוי חריגות (${u.violationsCount})` });
+    }
+    if (u.duplicateAlert) {
+      anomalies.push({ user: `${u.firstName} ${u.lastName}`, reason: "רישום כפול מאותו דפדפן" });
+    }
+  }
+  const report = {
+    id: "aud_" + Date.now().toString(36),
+    at: new Date().toLocaleString("he-IL"),
+    latencyMs: Date.now() - t0,
+    activeUsers: liveUsers.size,
+    finishedCount: finishedResults.length,
+    securityEvents: securityLog.length,
+    honeypotHits: securityLog.filter((e) => /admin-panel|wp-admin|config\.bak|export-all|admin-dump|answers|bypass/i.test(e.route || "")).length,
+    anomalies,
+    status: anomalies.length > 0 ? "אזהרות זוהו" : "תקין"
+  };
+  auditReports.unshift(report);
+  if (auditReports.length > 30) auditReports.pop();
+  adminNs.emit("admin:auditReport", report);
+  res.status(200).json({ ok: true, report, recent: auditReports.slice(0, 10) });
+});
+
 // One-time device pairing route (sets signed HttpOnly, SameSite=Strict cookie)
 app.get("/admin-pair", (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "";

@@ -510,7 +510,7 @@
       if (runDiagBtn) {
         runDiagBtn.addEventListener("click", async () => {
           const box = document.getElementById("diagResults");
-          box.innerHTML = "מריץ בדיקות...";
+          box.innerHTML = "מריץ בדיקת אבטחה ו-AI...";
           const rows = [];
           try {
             const t0 = performance.now();
@@ -519,6 +519,15 @@
             rows.push(`<div class="setting-row"><span>בדיקת שרת (<code>/health</code>)</span><span class="status-pill ${r.ok ? "ok" : "warn"}">${r.ok ? "תקין" : "שגיאה"} (${ms}ms)</span></div>`);
           } catch (_) {
             rows.push(`<div class="setting-row"><span>בדיקת שרת (<code>/health</code>)</span><span class="status-pill warn">לא זמין</span></div>`);
+          }
+          try {
+            const ar = await fetch("/api/cron/security-audit");
+            const ad = await ar.json();
+            if (ad && ad.ok && ad.report) {
+              rows.push(`<div class="setting-row"><span>ביקורת אבטחה ו-AI (<code>/api/cron/security-audit</code>)</span><span class="status-pill ${ad.report.anomalies.length ? "warn" : "ok"}">${ad.report.status} • מלכודות דבש: ${ad.report.honeypotHits}</span></div>`);
+            }
+          } catch (_) {
+            rows.push(`<div class="setting-row"><span>ביקורת אבטחה ו-AI</span><span class="status-pill warn">לא זמין</span></div>`);
           }
           const sockOk = Boolean(sock && sock.connected);
           rows.push(`<div class="setting-row"><span>חיבור זמן אמת (Socket.IO)</span><span class="status-pill ${sockOk ? "ok" : "warn"}">${sockOk ? "מחובר" : "מנותק (Serverless)"}</span></div>`);
