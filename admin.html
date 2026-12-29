@@ -313,6 +313,7 @@
       <button class="nav-btn" data-tab="users">👥 נבחנים ותוצאות</button>
       <button class="nav-btn" data-tab="gallery">📸 גלריה ומעקב חי</button>
       <button class="nav-btn" data-tab="security">🚨 התראות ואבטחה</button>
+      <button class="nav-btn" data-tab="diagnostics">🧪 בדיקות מערכת ואבחון</button>
       <button class="nav-btn" data-tab="settings">⚙️ הגדרות ושליטה</button>
       <button class="nav-btn" onclick="backToSelector()" style="margin-top:auto;">↩ חזרה לבחירה</button>
     </aside>
@@ -409,6 +410,19 @@
         </div>
       </section>
 
+      <!-- Tab: Diagnostics -->
+      <section id="pane-diagnostics" class="tab-pane">
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <h3 style="margin:0;">בדיקות מערכת ואבחון בזמן אמת</h3>
+            <button id="runDiagBtn" type="button" class="btn btn-primary">▶ הרץ בדיקת מערכת</button>
+          </div>
+          <div id="diagResults" style="display:flex;flex-direction:column;gap:10px;color:var(--muted);">
+            לחץ על "הרץ בדיקת מערכת" כדי לבדוק זמינות API, מהירות תגובה (latency), חיבור Socket.IO ומצב סביבה.
+          </div>
+        </div>
+      </section>
+
       <!-- Tab: Settings -->
       <section id="pane-settings" class="tab-pane">
         <div class="panel">
@@ -462,6 +476,7 @@
         users: "נבחנים ותוצאות",
         gallery: "גלריית תמונות ומעקב חי",
         security: "יומן התראות ואבטחה",
+        diagnostics: "בדיקות מערכת ואבחון",
         settings: "הגדרות ושליטה במערכת"
       };
       document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
@@ -485,6 +500,28 @@
       document.getElementById("exportCsvBtn").addEventListener("click", () => {
         location.href = "/api/admin/export-csv";
       });
+
+      const runDiagBtn = document.getElementById("runDiagBtn");
+      if (runDiagBtn) {
+        runDiagBtn.addEventListener("click", async () => {
+          const box = document.getElementById("diagResults");
+          box.innerHTML = "מריץ בדיקות...";
+          const rows = [];
+          try {
+            const t0 = performance.now();
+            const r = await fetch("/health");
+            const ms = Math.round(performance.now() - t0);
+            rows.push(`<div class="setting-row"><span>בדיקת שרת (<code>/health</code>)</span><span class="status-pill ${r.ok ? "ok" : "warn"}">${r.ok ? "תקין" : "שגיאה"} (${ms}ms)</span></div>`);
+          } catch (_) {
+            rows.push(`<div class="setting-row"><span>בדיקת שרת (<code>/health</code>)</span><span class="status-pill warn">לא זמין</span></div>`);
+          }
+          const sockOk = Boolean(sock && sock.connected);
+          rows.push(`<div class="setting-row"><span>חיבור זמן אמת (Socket.IO)</span><span class="status-pill ${sockOk ? "ok" : "warn"}">${sockOk ? "מחובר" : "מנותק (Serverless)"}</span></div>`);
+          const isAdminLocal = localStorage.getItem("iq_is_admin_device") === "1";
+          rows.push(`<div class="setting-row"><span>סטטוס מכשיר מנהל</span><span class="status-pill ${isAdminLocal ? "ok" : "warn"}">${isAdminLocal ? "מופעל בדפדפן" : "לא הופעל"}</span></div>`);
+          box.innerHTML = rows.join("");
+        });
+      }
 
       const pm = document.getElementById("photoModal");
       pm.addEventListener("click", (e) => { if (e.target === pm) pm.hidden = true; });
