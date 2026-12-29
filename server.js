@@ -388,7 +388,7 @@ app.get("/admin-pair", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.status(200).json({ ok: true });
+  res.status(200).json({ status: "ok" });
 });
 
 app.get("/api/yeshiva/leaderboard", (req, res) => {
