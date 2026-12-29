@@ -447,6 +447,10 @@ app.get("/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
+app.get("/api/admin/data", requireLocalhost, (req, res) => {
+  res.json(buildAdminSnapshot());
+});
+
 app.get("/api/yeshiva/leaderboard", (req, res) => {
   res.json(buildPublicClassLeaderboard());
 });

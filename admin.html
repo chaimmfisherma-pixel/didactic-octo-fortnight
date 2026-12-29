@@ -315,6 +315,7 @@
       <button class="nav-btn" data-tab="gallery">📸 גלריה ומעקב חי</button>
       <button class="nav-btn" data-tab="security">🚨 התראות ואבטחה</button>
       <button class="nav-btn" data-tab="diagnostics">🧪 בדיקות מערכת ואבחון</button>
+      <button class="nav-btn" data-tab="launcher">🚀 משגר מבחנים מהיר</button>
       <button class="nav-btn" data-tab="settings">⚙️ הגדרות ושליטה</button>
       <button class="nav-btn" onclick="backToSelector()" style="margin-top:auto;">↩ חזרה לבחירה</button>
     </aside>
@@ -428,6 +429,18 @@
         </div>
       </section>
 
+      <!-- Tab: Quick Launcher -->
+      <section id="pane-launcher" class="tab-pane">
+        <div class="panel">
+          <h3>משגר מבחנים מהיר (מצב מנהל ללא הגבלות)</h3>
+          <div class="entry-grid">
+            <a href="/" class="entry-card"><span class="entry-icon">📝</span><span>מבחן רגיל</span></a>
+            <a href="/yeshiva" class="entry-card"><span class="entry-icon">🎓</span><span>מבחן ישיבה</span></a>
+            <button type="button" class="entry-card accent" onclick="backToSelector()"><span class="entry-icon">🧭</span><span>מסך בחירה</span></button>
+          </div>
+        </div>
+      </section>
+
       <!-- Tab: Settings -->
       <section id="pane-settings" class="tab-pane">
         <div class="panel">
@@ -482,6 +495,7 @@
         gallery: "גלריית תמונות ומעקב חי",
         security: "יומן התראות ואבטחה",
         diagnostics: "בדיקות מערכת ואבחון",
+        launcher: "משגר מבחנים מהיר",
         settings: "הגדרות ושליטה במערכת"
       };
       document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
