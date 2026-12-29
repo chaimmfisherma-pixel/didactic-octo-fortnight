@@ -249,8 +249,8 @@ function isValidRealNamePart(part) {
   if (typeof part !== "string") return false;
   const s = part.trim();
   if (s.length < 2) return false;
-  if (!/^[א-תa-zA-Z'׳\-]+$/.test(s)) return false;
-  if (/(.)\1{2,}/.test(s)) return false;
+  if (!/^[א-תa-zA-Z\s'׳"״\-]+$/.test(s)) return false;
+  if (/(.)\1{3,}/.test(s)) return false;
   if (FAKE_NAMES_BLOCKLIST.has(s.toLowerCase())) return false;
   return true;
 }

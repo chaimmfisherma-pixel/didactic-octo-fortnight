@@ -340,8 +340,8 @@
   function isValidRealNamePart(s) {
     const t = (s || "").trim();
     if (t.length < 2) return false;
-    if (!/^[א-תa-zA-Z'׳\-]+$/.test(t)) return false;
-    if (/(.)\1{2,}/.test(t)) return false;
+    if (!/^[א-תa-zA-Z\s'׳"״\-]+$/.test(t)) return false;
+    if (/(.)\1{3,}/.test(t)) return false;
     if (FAKE_NAMES.has(t.toLowerCase())) return false;
     return true;
   }
