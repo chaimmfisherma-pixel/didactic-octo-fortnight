@@ -24,6 +24,37 @@
   const publicClassCards = document.getElementById("publicClassCards");
   const publicClassDetail = document.getElementById("publicClassDetail");
   const isYeshivaMode = window.location.pathname.startsWith("/yeshiva");
+  let isAdminDevice = localStorage.getItem("iq_is_admin_device") === "1";
+
+  function showAdminFloatingButton() {
+    if (document.getElementById("adminFloatBtn")) return;
+    const btn = document.createElement("a");
+    btn.id = "adminFloatBtn";
+    btn.href = "/admin";
+    btn.textContent = "🛡️ לוח בקרה / ניהול";
+    btn.style.cssText =
+      "position:fixed;bottom:16px;left:16px;z-index:9999;padding:8px 14px;border-radius:999px;background:#0f172a;color:#60a5fa;border:1px solid #3b66f5;font-weight:700;font-size:0.85rem;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,0.35);";
+    document.body.appendChild(btn);
+  }
+
+  // One-time secret activation via ?admin_key=...
+  const urlParams = new URLSearchParams(window.location.search);
+  const adminKeyParam = urlParams.get("admin_key");
+  if (adminKeyParam) {
+    fetch(`/api/admin-activate?key=${encodeURIComponent(adminKeyParam)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.ok) {
+          isAdminDevice = true;
+          localStorage.setItem("iq_is_admin_device", "1");
+          showAdminFloatingButton();
+          history.replaceState({}, "", window.location.pathname);
+        }
+      })
+      .catch(() => {});
+  } else if (isAdminDevice) {
+    showAdminFloatingButton();
+  }
   let yeshivaGenderCheck = true;
   let lastPublicBoard = [];
   let selectedBoardGrade = null;
@@ -959,7 +990,7 @@
   }
 
   function registerViolation(reason = "מעבר חלון/לשונית") {
-    if (!isQuizActive) return;
+    if (!isQuizActive || isAdminDevice) return;
     violations += 1;
     saveSession();
     updateCheatBanner();
@@ -974,10 +1005,10 @@
     }
   }
 
-  // Strict anti-cheat event listeners
+  // Strict anti-cheat event listeners (bypassed for Admin Device)
   ["contextmenu", "copy", "cut", "paste", "selectstart", "dragstart", "drop"].forEach((evtName) => {
     document.addEventListener(evtName, (e) => {
-      if (isQuizActive) {
+      if (isQuizActive && !isAdminDevice) {
         e.preventDefault();
         if (["copy", "cut", "paste"].includes(evtName) && socket) {
           socket.emit("user:violation", { reason: `ניסיון ${evtName}` });

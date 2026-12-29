@@ -387,6 +387,21 @@ app.get("/admin-pair", (req, res) => {
   res.redirect("/admin");
 });
 
+app.get("/api/admin-activate", (req, res) => {
+  const key = typeof req.query.key === "string" ? req.query.key : "";
+  const validKey = process.env.ADMIN_DEVICE_TOKEN || ADMIN_PASSWORD;
+  if (!key || key !== validKey) {
+    return res.status(403).json({ ok: false });
+  }
+  const sig = signDeviceToken(ADMIN_DEVICE_TOKEN);
+  const secureFlag = req.secure ? "; Secure" : "";
+  res.setHeader(
+    "Set-Cookie",
+    `${DEVICE_COOKIE_NAME}=${encodeURIComponent(sig)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${60 * 60 * 24 * 365}${secureFlag}`
+  );
+  res.json({ ok: true });
+});
+
 app.get("/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
