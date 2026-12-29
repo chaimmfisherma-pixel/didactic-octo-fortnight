@@ -517,7 +517,7 @@
       if (p.y > maxY) maxY = p.y;
     }
     const boxW = maxX - minX;
-    const trimX = boxW * 0.10; // Trim ~10% from both edges to keep natural facial proportions
+    const trimX = boxW * 0.14; // Trim ~14% from left/right edges to exclude ears, headphones, and earbuds
     const padTop = (maxY - minY) * 0.24;
     const padBottom = (maxY - minY) * 0.08;
     const x = Math.max(0, minX + trimX);
