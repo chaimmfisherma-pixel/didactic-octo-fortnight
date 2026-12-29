@@ -283,6 +283,27 @@
       alert(msg || "התראה מהנהלת המבחן.");
     });
 
+    socket.on("system:broadcast", (msg) => {
+      let bar = document.getElementById("liveBroadcastBar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "liveBroadcastBar";
+        bar.style.cssText =
+          "position:fixed;top:0;left:0;right:0;z-index:10000;background:#1e3a8a;color:#fff;padding:12px 16px;text-align:center;font-weight:700;display:flex;justify-content:center;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(0,0,0,0.4);";
+        document.body.appendChild(bar);
+      }
+      bar.innerHTML = "";
+      const txt = document.createElement("span");
+      txt.textContent = `📢 ${msg}`;
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.textContent = "✕";
+      closeBtn.style.cssText = "background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:6px;padding:2px 8px;cursor:pointer;font-weight:800;";
+      closeBtn.addEventListener("click", () => bar.remove());
+      bar.appendChild(txt);
+      bar.appendChild(closeBtn);
+    });
+
     socket.on("user:addTime", (extraSeconds) => {
       if (isQuizActive && Number.isFinite(Number(extraSeconds))) {
         endTime += Number(extraSeconds) * 1000;
