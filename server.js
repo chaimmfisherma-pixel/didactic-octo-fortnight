@@ -546,10 +546,7 @@ app.get(["/", "/yeshiva"], (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.get("/admin", requireLocalhost, (req, res) => {
-  if (process.env.PUBLIC_ONLY === "true" || process.env.NODE_ENV === "production") {
-    return res.status(404).send("404 Not Found");
-  }
+app.get("/admin", (req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
