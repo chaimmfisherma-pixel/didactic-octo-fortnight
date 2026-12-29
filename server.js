@@ -389,7 +389,7 @@ app.get("/admin-pair", (req, res) => {
 
 app.get("/api/admin-activate", (req, res) => {
   const key = typeof req.query.key === "string" ? req.query.key : "";
-  const validKey = process.env.ADMIN_DEVICE_TOKEN || ADMIN_PASSWORD;
+  const validKey = process.env.ADMIN_SECRET_KEY || process.env.ADMIN_DEVICE_TOKEN || ADMIN_PASSWORD;
   if (!key || key !== validKey) {
     return res.status(403).json({ ok: false });
   }
