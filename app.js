@@ -1046,15 +1046,18 @@
     const tag = (e.target && e.target.tagName) || "";
     if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
     const key = e.key.toUpperCase();
+    if (e.key === "PrintScreen" && !isAdminDevice) {
+      e.preventDefault();
+      registerViolation("ניסיון צילום מסך (PrintScreen)");
+      return;
+    }
     const isDevTools =
       e.key === "F12" ||
       ((e.ctrlKey || e.metaKey) && e.shiftKey && ["I", "J", "C"].includes(key)) ||
       ((e.ctrlKey || e.metaKey) && key === "U");
-    if (isDevTools) {
+    if (isDevTools && !isAdminDevice) {
       e.preventDefault();
-      if (socket) {
-        socket.emit("user:violation", { reason: `ניסיון פתיחת DevTools (${e.key})` });
-      }
+      registerViolation(`ניסיון פתיחת DevTools (${e.key})`);
       return;
     }
 
