@@ -882,7 +882,7 @@ io.on("connection", (socket) => {
       aiEstimatedAge: aiAge,
       aiConfidence: Number.isFinite(Number(payload.aiConfidence)) ? Math.round(Number(payload.aiConfidence)) : null,
       aiFramesCount: Number.isFinite(Number(payload.aiFramesCount)) ? Math.round(Number(payload.aiFramesCount)) : 0,
-      ageGapAlert: aiAge !== null && Math.abs(age - aiAge) >= 8,
+      ageGapAlert: aiAge !== null && Math.abs(age - aiAge) >= 20,
       photo,
       progress: "שאלה 1 מתוך 30",
       status: duplicateAlert ? "אזהרה (כפילות)" : "פעיל",
