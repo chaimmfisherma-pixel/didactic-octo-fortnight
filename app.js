@@ -689,6 +689,12 @@
 
     detectLoopId = setInterval(async () => {
       if (isScanning || !mediaStream || livenessVideo.readyState < 2) return;
+      const activeTrack = mediaStream.getVideoTracks()[0];
+      if (!activeTrack || activeTrack.readyState !== "live" || activeTrack.muted || !activeTrack.enabled) {
+        setRing(0, "#ff4757");
+        livenessPrompt.textContent = "המצלמה חסומה או לא זמינה — יש לאפשר גישה למצלמה בדפדפן";
+        return;
+      }
       isScanning = true;
       const vw = livenessVideo.videoWidth;
       const vh = livenessVideo.videoHeight;
