@@ -1,8 +1,8 @@
 node_modules/
 .env
-*firebase-adminsdk*.json
-firebase-service-account.json
 rate-limits.json
 name-limits.json
 feedback.json
 yeshiva-leaderboard.json
+*-firebase-adminsdk-*.json
+serviceAccountKey.json

@@ -1,59 +1,38 @@
+// Persistent Firebase Admin SDK connector (Realtime Database + Firestore optional)
+// Reads credentials strictly from FIREBASE_SERVICE_ACCOUNT_JSON env var (Vercel)
+// or local serviceAccountKey.json (never committed to Git).
 const fs = require("fs");
 const path = require("path");
-
 let admin = null;
 let db = null;
-let bucket = null;
 
-function initFirebase() {
-  if (db) return { db, bucket };
-  try {
-    admin = require("firebase-admin");
-  } catch (_) {
-    return { db: null, bucket: null };
-  }
+try {
+  admin = require("firebase-admin");
+  let serviceAccount = null;
 
-  let credentialObj = null;
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    try {
-      credentialObj = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-    } catch (_) {
-      console.error("Invalid FIREBASE_SERVICE_ACCOUNT_JSON");
-      return { db: null, bucket: null };
-    }
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
   } else {
-    const localKeyPath =
-      process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
-      path.join(__dirname, "firebase-service-account.json");
-    if (fs.existsSync(localKeyPath)) {
-      try {
-        credentialObj = JSON.parse(fs.readFileSync(localKeyPath, "utf8"));
-      } catch (_) {
-        return { db: null, bucket: null };
-      }
+    const localPath = path.join(__dirname, "serviceAccountKey.json");
+    if (fs.existsSync(localPath)) {
+      serviceAccount = JSON.parse(fs.readFileSync(localPath, "utf8"));
     }
   }
 
-  if (!credentialObj) return { db: null, bucket: null };
-
-  const projectId = credentialObj.project_id || "iqiq-bd588";
-  const databaseURL =
-    process.env.FIREBASE_DATABASE_URL ||
-    `https://${projectId}-default-rtdb.firebaseio.com`;
-  const storageBucket =
-    process.env.FIREBASE_STORAGE_BUCKET || `${projectId}.appspot.com`;
-
-  if (!admin.apps.length) {
-    admin.initializeApp({
-      credential: admin.credential.cert(credentialObj),
-      databaseURL,
-      storageBucket
-    });
+  if (serviceAccount) {
+    const config = {
+      credential: admin.credential.cert(serviceAccount)
+    };
+    if (process.env.FIREBASE_DATABASE_URL) {
+      config.databaseURL = process.env.FIREBASE_DATABASE_URL;
+    }
+    if (!admin.apps.length) {
+      admin.initializeApp(config);
+    }
+    db = process.env.FIREBASE_DATABASE_URL ? admin.database() : null;
   }
-
-  db = admin.database();
-  bucket = admin.storage().bucket();
-  return { db, bucket };
+} catch (_) {
+  db = null;
 }
 
-module.exports = { initFirebase };
+module.exports = { admin, db, isReady: Boolean(db) };
